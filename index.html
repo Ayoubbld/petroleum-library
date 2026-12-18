@@ -1,1 +1,2246 @@
-[https://github.com/Ayoubbld/petroleum-library/upload/main](https://github.com/Ayoubbld/petroleum-library/upload/main)
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petroleum Library | مكتبة النادي البترولي</title>
+
+  <!-- خط عربي عصري واضح: Tajawal & Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome للأيقونات -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Appwrite Web SDK v16 -->
+  <script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2"></script>
+
+  <!-- QR Code Generator & Camera Scanner -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'Cairo', 'sans-serif'],
+            display: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              orange: '#F97316',
+              orangeDark: '#EA580C',
+              orangeLight: '#FFEDD5',
+              black: '#09090B',
+              charcoal: '#18181B',
+              slate: '#27272A'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      background-color: #F4F4F5;
+      color: #09090B;
+      overflow-x: hidden;
+    }
+    /* تخصيص شريط التمرير */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F97316;
+      border-radius: 9999px;
+    }
+    /* إخفاء شريط التمرير الأفقي للتبويبات */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* أنيميشن ظهور النوافذ */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.25s ease-out forwards;
+    }
+    /* تنسيق الطباعة لبطاقة QR */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-qr-area, #print-qr-area * {
+        visibility: visible !important;
+      }
+      #print-qr-area {
+        position: fixed !important;
+        inset: 0 !important;
+        margin: auto !important;
+        width: 340px !important;
+        height: fit-content !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border: 2px solid #000000 !important;
+        padding: 20px !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-zinc-100 text-zinc-950 min-h-screen flex flex-col">
+
+  <!-- إشعارات عائمة (Toast) بدلاً من alert() -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- شاشة تسجيل الدخول الاحترافية -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-zinc-950 text-white flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl animate-fade-up">
+      <!-- الشعار -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/30 mb-4">
+          <i class="fa-solid fa-oil-well text-3xl text-white"></i>
+        </div>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Petroleum <span class="text-orange-500">Library</span>
+        </h1>
+        <p class="text-zinc-400 text-sm mt-1">نظام إدارة مكتبة النادي البترولي الذكي</p>
+
+        <!-- شارة حالة الاتصال السحابي -->
+        <div id="login-cloud-badge" class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>جاري التحقق من Appwrite Cloud...</span>
+        </div>
+      </div>
+
+      <!-- نموذج الدخول -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1.5">اختر صفة الدخول</label>
+          <div class="grid grid-cols-3 gap-2" id="role-selector">
+            <button type="button" data-role="admin" class="role-btn active flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 border-orange-500 bg-orange-500/15 text-white transition">
+              <i class="fa-solid fa-user-shield text-orange-500 text-lg"></i>
+              <span class="text-xs font-bold">أمين المكتبة</span>
+            </button>
+            <button type="button" data-role="staff" class="role-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border border-zinc-700 bg-zinc-800/70 text-zinc-300 hover:border-zinc-600 transition">
+              <i class="fa-solid fa-user-gear text-orange-400 text-lg"></i>
+              <span class="text-xs font-bold">مساعد نادي</span>
+            </button>
+            <button type="button" data-role="viewer" class="role-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border border-zinc-700 bg-zinc-800/70 text-zinc-300 hover:border-zinc-600 transition">
+              <i class="fa-solid fa-book-open-reader text-zinc-300 text-lg"></i>
+              <span class="text-xs font-bold">قارئ / عضو</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1.5">اسم المستخدم</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+            <input id="login-username" type="text" value="أمين المكتبة" required
+              class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 rounded-2xl py-3 pr-10 pl-4 text-sm text-white outline-none transition" placeholder="أدخل اسمك..." />
+          </div>
+        </div>
+
+        <div id="pin-field-wrapper">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-zinc-300">رمز الدخول (PIN)</label>
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+            <input id="login-pin" type="password" inputmode="numeric" value=""
+              class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 rounded-2xl py-3 pr-10 pl-4 text-sm text-white outline-none transition tracking-widest" placeholder="أدخل رمز الدخول..." />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <span>دخول إلى المكتبة</span>
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+        <span>Project: <code class="text-orange-400">6b1d24a8...</code></span>
+        <button type="button" onclick="openCloudSettingsModal()" class="text-zinc-300 hover:text-orange-400 underline flex items-center gap-1">
+          <i class="fa-solid fa-cloud"></i>
+          <span>إعدادات السحابة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الهيكل الرئيسي للتطبيق (يظهر بعد تسجيل الدخول) -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col md:flex-row min-h-screen pb-20 md:pb-0">
+
+    <!-- القائمة الجانبية لسطح المكتب -->
+    <aside class="hidden md:flex md:w-72 bg-zinc-950 text-white flex-col justify-between p-5 border-l border-zinc-800 sticky top-0 h-screen">
+      <div>
+        <!-- رأس الشريط الجانبي -->
+        <div class="flex items-center gap-3 pb-5 border-b border-zinc-800">
+          <div class="w-11 h-11 rounded-2xl bg-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/30">
+            <i class="fa-solid fa-oil-well text-xl"></i>
+          </div>
+          <div>
+            <h2 class="font-display font-extrabold text-lg leading-tight">Petroleum <span class="text-orange-500">Library</span></h2>
+            <p class="text-[11px] text-zinc-400">Petroleum Club Management</p>
+          </div>
+        </div>
+
+        <!-- روابط التنقل -->
+        <nav id="desktop-nav" class="mt-5 space-y-1.5">
+          <!-- يتم حقنها برمجياً حسب الصلاحيات -->
+        </nav>
+      </div>
+
+      <!-- أسفل الشريط الجانبي -->
+      <div class="space-y-3 pt-4 border-t border-zinc-800">
+        <div id="desktop-cloud-status" class="px-3 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="cloud-dot w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span class="cloud-text font-semibold text-zinc-200">Appwrite متصل</span>
+          </span>
+          <button onclick="syncAllData(true)" title="مزامنة الآن" class="text-orange-400 hover:text-orange-300 p-1">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900 p-3 rounded-2xl">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-500 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-user"></i>
+            </div>
+            <div class="truncate">
+              <p id="sidebar-user-name" class="text-xs font-bold text-white truncate">أمين المكتبة</p>
+              <p id="sidebar-user-role" class="text-[11px] text-orange-400">مدير النظام</p>
+            </div>
+          </div>
+          <button onclick="logout()" title="تسجيل الخروج" class="p-2 rounded-xl text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- الشريط العلوي للهاتف وسطح المكتب -->
+      <header class="bg-zinc-950 text-white px-4 py-3.5 md:px-8 md:py-4 sticky top-0 z-30 border-b border-zinc-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="md:hidden w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center text-white">
+            <i class="fa-solid fa-oil-well"></i>
+          </div>
+          <div>
+            <h1 id="page-title" class="font-display font-bold text-base sm:text-xl text-white">لوحة التحكم</h1>
+            <p class="text-[11px] text-zinc-400 hidden sm:block">مكتبة النادي البترولي — إدارة الكتب والإعارات والرفوف</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- زر مسح QR السريع -->
+          <button onclick="openQrScannerModal()" class="px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-orange-500/20 transition active:scale-95">
+            <i class="fa-solid fa-qrcode"></i>
+            <span>مسح QR</span>
+          </button>
+
+          <!-- مؤشر المزامنة للهاتف -->
+          <button onclick="syncAllData(true)" id="mobile-sync-btn" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-orange-400 transition" title="مزامنة السحابة">
+            <i class="fa-solid fa-cloud-arrow-down"></i>
+          </button>
+
+          <!-- زر الخروج للهاتف -->
+          <button onclick="logout()" class="md:hidden p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 transition" title="تسجيل الخروج">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- شريط تنبيه حالة السحابة إذا كان في وضع محلي احتياطي -->
+      <div id="fallback-banner" class="hidden bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs text-amber-900 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+          <span id="fallback-reason">وضع التخزين المحلي نشط مؤقتاً. تأكد من الاتصال بالإنترنت أو إعدادات Appwrite.</span>
+        </div>
+        <button onclick="syncAllData(true)" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold shrink-0">إعادة المحاولة</button>
+      </div>
+
+      <!-- حاوية الصفحات الديناميكية -->
+      <main id="main-content" class="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <!-- يتم حقن محتوى الصفحة النشطة هنا -->
+      </main>
+    </div>
+
+    <!-- شريط التنقل السفلي للهواتف (Mobile Bottom Nav) -->
+    <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950 border-t border-zinc-800 px-2 py-1.5 flex items-center justify-around">
+      <!-- يتم حقن الأزرار برمجياً -->
+    </nav>
+  </div>
+
+  <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+
+  <!-- 1. نافذة إضافة / تعديل كتاب -->
+  <div id="book-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl animate-fade-up my-auto">
+      <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="book-modal-title" class="font-display font-bold text-lg flex items-center gap-2">
+          <i class="fa-solid fa-book-medical text-orange-500"></i>
+          <span>إضافة كتاب جديد</span>
+        </h3>
+        <button onclick="closeModal('book-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="book-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="book-doc-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-700 mb-1">عنوان الكتاب *</label>
+            <input id="book-title" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="مثال: هندسة المكامن البترولية" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">المؤلف *</label>
+            <input id="book-author" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="اسم المؤلف أو الجهة" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">التصنيف العلمي</label>
+            <select id="book-category" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none bg-white">
+              <option value="هندسة الحفر">هندسة الحفر (Drilling)</option>
+              <option value="هندسة المكامن">هندسة المكامن (Reservoir)</option>
+              <option value="الإنتاج البترولي">الإنتاج البترولي (Production)</option>
+              <option value="الجيولوجيا والجيوفيزياء">الجيولوجيا والجيوفيزياء</option>
+              <option value="التكرير والبتروكيماويات">التكرير والبتروكيماويات</option>
+              <option value="السلامة الصناعية HSE">السلامة الصناعية (HSE)</option>
+              <option value="مراجع عامة وأبحاث">مراجع عامة وأبحاث</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">رمز الكتاب (Book Code) *</label>
+            <div class="flex gap-2">
+              <input id="book-code" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none uppercase" placeholder="PET-101" />
+              <button type="button" onclick="generateRandomBookCode()" class="px-3 rounded-2xl bg-zinc-900 text-white text-xs font-bold shrink-0 hover:bg-orange-500 transition">توليد</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">الحالة</label>
+            <select id="book-status" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none bg-white">
+              <option value="متاح">متاح</option>
+              <option value="معار">معار</option>
+              <option value="محجوز">محجوز</option>
+            </select>
+          </div>
+
+          <!-- الموقع داخل المكتبة -->
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">الخزانة (Cabinet)</label>
+            <input id="book-cabinet" type="text" list="cabinets-datalist" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="مثال: خزانة A" />
+            <datalist id="cabinets-datalist"></datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-zinc-700 mb-1">الرف (Shelf)</label>
+              <input id="book-shelf" type="text" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2.5 text-sm outline-none" placeholder="رف 1" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-700 mb-1">الترتيب (Position)</label>
+              <input id="book-position" type="text" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2.5 text-sm outline-none" placeholder="05" />
+            </div>
+          </div>
+
+          <!-- غلاف الكتاب -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-700 mb-1">صورة الغلاف (رفع من الجهاز أو رابط)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="book-cover-file" type="file" accept="image/*" onchange="handleImageUpload(event, 'book-cover')" class="text-xs text-zinc-600 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-600 hover:file:bg-orange-100" />
+              <input id="book-cover" type="text" class="flex-1 rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2 text-xs outline-none" placeholder="أو ضع رابط صورة الغلاف هنا..." />
+            </div>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-700 mb-1">وصف مختصر / ملاحظات</label>
+            <textarea id="book-description" rows="2" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2 text-sm outline-none" placeholder="نبذة عن محتوى الكتاب أو الطبعة..."></textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('book-modal')" class="px-5 py-2.5 rounded-2xl bg-zinc-100 text-zinc-700 font-bold text-sm hover:bg-zinc-200">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md shadow-orange-500/25">حفظ الكتاب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. نافذة عرض وطباعة QR Code للكتاب -->
+  <div id="qr-print-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-zinc-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">بطاقة ملصق QR Code</h3>
+        <button onclick="closeModal('qr-print-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 flex flex-col items-center">
+        <!-- البطاقة القابلة للطباعة -->
+        <div id="print-qr-area" class="w-full border-2 border-zinc-900 rounded-2xl p-5 flex flex-col items-center text-center bg-white">
+          <div class="flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase text-orange-600 mb-1">
+            <i class="fa-solid fa-oil-well"></i>
+            <span>PETROLEUM LIBRARY</span>
+          </div>
+          <h4 id="qr-label-title" class="font-display font-extrabold text-base text-zinc-950 line-clamp-2 mb-3">عنوان الكتاب</h4>
+          <div id="qr-canvas-container" class="p-3 bg-white border border-zinc-200 rounded-xl mb-3"></div>
+          <p id="qr-label-code" class="font-mono font-bold text-sm bg-zinc-950 text-white px-3 py-1 rounded-lg mb-2">PET-001</p>
+          <p id="qr-label-location" class="text-xs font-semibold text-zinc-600">الخزانة: A | الرف: 1</p>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-2.5 mt-5">
+          <button onclick="window.print()" class="py-3 rounded-2xl bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-print text-orange-500"></i>
+            <span>طباعة الملصق</span>
+          </button>
+          <button onclick="downloadQrImage()" class="py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download"></i>
+            <span>حفظ كصورة</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. نافذة ماسح الكاميرا QR Scanner -->
+  <div id="qr-scanner-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 text-white border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-camera text-orange-500"></i>
+          <span>مسح رمز الكتاب (QR Code)</span>
+        </h3>
+        <button onclick="closeQrScannerModal()" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="qr-reader" class="w-full rounded-2xl overflow-hidden bg-black min-h-[250px] border border-zinc-700"></div>
+        <p class="text-xs text-zinc-400 text-center">وجّه كاميرا الهاتف نحو ملصق QR الموجود على الكتاب لفتح بطاقته فوراً</p>
+
+        <!-- إدخال يدوي بديل إذا لم تتوفر كاميرا -->
+        <div class="pt-3 border-t border-zinc-800">
+          <label class="block text-xs text-zinc-400 mb-1.5">أو أدخل رمز الكتاب يدوياً:</label>
+          <div class="flex gap-2">
+            <input id="manual-qr-input" type="text" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-orange-500" placeholder="PET-101" />
+            <button onclick="handleScannedCode(document.getElementById('manual-qr-input').value)" class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs">بحث</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. نافذة تفاصيل الكتاب السريعة (تفتح بعد المسح أو الضغط على الكتاب) -->
+  <div id="book-details-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="book-details-content" class="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-fade-up">
+      <!-- يُحقن برمجياً -->
+    </div>
+  </div>
+
+  <!-- 5. نافذة تسجيل إعارة جديدة -->
+  <div id="loan-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-hand-holding-hand text-orange-500"></i>
+          <span>تسجيل إعارة كتاب</span>
+        </h3>
+        <button onclick="closeModal('loan-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="loan-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">اختر الكتاب المتاح *</label>
+          <select id="loan-book-select" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2.5 text-sm outline-none bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">اختر المستعير (عضو النادي) *</label>
+          <select id="loan-borrower-select" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2.5 text-sm outline-none bg-white"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">تاريخ الإعارة *</label>
+            <input id="loan-date" type="date" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">تاريخ الإرجاع المتوقع *</label>
+            <input id="loan-due-date" type="date" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2 text-sm outline-none" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('loan-modal')" class="px-4 py-2.5 rounded-2xl bg-zinc-100 text-zinc-700 font-bold text-sm">إلغاء</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">تأكيد الإعارة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. نافذة إضافة مستعير جديد -->
+  <div id="borrower-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-user-plus text-orange-500"></i>
+          <span>تسجيل مستعير جديد</span>
+        </h3>
+        <button onclick="closeModal('borrower-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="borrower-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">الاسم الكامل للعضو *</label>
+          <input id="borrower-name" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="الاسم واللقب" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">رقم الهاتف أو البريد الإلكتروني *</label>
+          <input id="borrower-contact" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="05XX XX XX XX" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">صورة العضو (اختياري)</label>
+          <input type="file" accept="image/*" onchange="handleImageUpload(event, 'borrower-photo')" class="text-xs text-zinc-600 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-600" />
+          <input id="borrower-photo" type="hidden" />
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('borrower-modal')" class="px-4 py-2.5 rounded-2xl bg-zinc-100 text-zinc-700 font-bold text-sm">إلغاء</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">حفظ العضو</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. نافذة حجز كتاب -->
+  <div id="reservation-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-bookmark text-orange-500"></i>
+          <span>حجز كتاب مسبقاً</span>
+        </h3>
+        <button onclick="closeModal('reservation-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="reservation-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">الكتاب المطلوب حجزه *</label>
+          <select id="res-book-select" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-3 py-2.5 text-sm outline-none bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">اسم صاحب الحجز *</label>
+          <input id="res-name" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="الاسم الكامل" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">وسيلة التواصل (هاتف / بريد) *</label>
+          <input id="res-contact" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="رقم الهاتف لإشعاره عند التوفر" />
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('reservation-modal')" class="px-4 py-2.5 rounded-2xl bg-zinc-100 text-zinc-700 font-bold text-sm">إلغاء</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">تأكيد الحجز</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. نافذة إضافة خزانة / رف -->
+  <div id="shelf-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-orange-500"></i>
+          <span>إضافة خزانة / رف جديد</span>
+        </h3>
+        <button onclick="closeModal('shelf-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="shelf-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">اسم أو رمز الخزانة (Cabinet) *</label>
+          <input id="shelf-cabinet" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="مثال: خزانة A - هندسة الحفر" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">رقم أو اسم الرف (Shelf) *</label>
+          <input id="shelf-name" type="text" required class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2.5 text-sm outline-none" placeholder="مثال: الرف 1" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-700 mb-1">ملاحظات التصنيف</label>
+          <textarea id="shelf-notes" rows="2" class="w-full rounded-2xl border border-zinc-300 focus:border-orange-500 px-4 py-2 text-sm outline-none" placeholder="مثال: مخصص لكتب الحفر العميق والسوائل..."></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-200 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('shelf-modal')" class="px-4 py-2.5 rounded-2xl bg-zinc-100 text-zinc-700 font-bold text-sm">إلغاء</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">حفظ الرف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. نافذة إعدادات Appwrite Cloud -->
+  <div id="cloud-settings-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 text-white border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-fade-up">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-server text-orange-500"></i>
+          <span>إعدادات اتصال Appwrite Cloud</span>
+        </h3>
+        <button onclick="closeModal('cloud-settings-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="cloud-settings-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">API Endpoint</label>
+          <input id="cfg-endpoint" type="url" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Project ID</label>
+          <input id="cfg-project" type="text" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none focus:border-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 mb-1">Database ID</label>
+          <input id="cfg-database" type="text" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none focus:border-orange-500" />
+        </div>
+        <div class="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-400 space-y-1">
+          <p class="font-bold text-zinc-300">حالة الجداول المربوطة:</p>
+          <p id="cloud-diag-text" class="text-orange-400 font-mono">جاهز للاتصال...</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="resetDefaultCloudConfig()" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-bold">استعادة الافتراضي</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold">حفظ وإعادة الاتصال</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. إعدادات Appwrite Cloud الافتراضية المربوطة بمشروع المستخدم
+     *************************************************************************/
+    const DEFAULT_APPWRITE_CONFIG = {
+      endpoint: https://fra.cloud.appwrite.io/v1',
+      projectId: '6b253a0a001334397951',
+      databaseId: 'petroleum_db',
+      collections: {
+        books: 'books',
+        shelves: 'shelves',
+        borrowers: 'borrowers',
+        loans: 'loans',
+        reservations: 'reservations',
+        activities: 'activities'
+      }
+    };
+
+    let appwriteConfig = JSON.parse(localStorage.getItem('pet_lib_cloud_cfg')) || { ...DEFAULT_APPWRITE_CONFIG };
+    let appwriteClient = null;
+    let appwriteAccount = null;
+    let appwriteDatabases = null;
+    let isCloudConnected = false;
+    let cloudDiagnostic = 'لم يبدأ الاتصال بعد';
+
+    // حالة التطبيق العامة
+    const state = {
+      currentUser: null, // { name, role: 'admin' | 'staff' | 'viewer' }
+      activeTab: 'dashboard',
+      books: [],
+      shelves: [],
+      borrowers: [],
+      loans: [],
+      reservations: [],
+      activities: [],
+      filters: {
+        search: '',
+        status: 'all',
+        cabinet: 'all'
+      }
+    };
+
+    // أسماء الجداول البديلة في حال أنشأها المستخدم بحرف كبير أول (مثل Books)
+    const resolvedCollectionIds = { ...appwriteConfig.collections };
+
+    /*************************************************************************
+     * 2. تهيئة الاتصال بـ Appwrite Cloud وإنشاء الجلسة
+     *************************************************************************/
+    async function initAppwrite() {
+      try {
+        const { Client, Account, Databases } = Appwrite;
+        appwriteClient = new Client()
+          .setEndpoint(appwriteConfig.endpoint)
+          .setProject(appwriteConfig.projectId);
+
+        appwriteAccount = new Account(appwriteClient);
+        appwriteDatabases = new Databases(appwriteClient);
+
+        // التأكد من وجود جلسة نشطة أو إنشاء جلسة Anonymous تلقائياً
+        try {
+          await appwriteAccount.get();
+        } catch (sessionErr) {
+          await appwriteAccount.createAnonymousSession();
+        }
+
+        // اختبار الوصول لجدول الكتب (مع تجربة الاسم بحرف صغير ثم كبير تلقائياً)
+        const testRes = await safeListDocuments('books');
+        if (testRes.ok) {
+          isCloudConnected = true;
+          cloudDiagnostic = `متصل بنجاح (${appwriteConfig.endpoint})`;
+        } else {
+          throw new Error(testRes.error || 'تعذر الوصول إلى قاعدة البيانات');
+        }
+      } catch (err) {
+        console.warn('Appwrite connection fallback:', err);
+        isCloudConnected = false;
+        cloudDiagnostic = err.message || 'خطأ في الاتصال السحابي';
+      }
+      updateCloudStatusUI();
+    }
+
+    // قراءة المستندات بذكاء (تجرب الاسم الصغير ثم الاسم بحرف أول كبير مثل Books)
+    async function safeListDocuments(key) {
+      const { Query } = Appwrite;
+      const primaryId = resolvedCollectionIds[key] || key;
+      const capitalizedId = primaryId.charAt(0).toUpperCase() + primaryId.slice(1);
+
+      try {
+        const res = await appwriteDatabases.listDocuments(
+          appwriteConfig.databaseId,
+          primaryId,
+          [Query.limit(100)]
+        );
+        return { ok: true, documents: res.documents };
+      } catch (err1) {
+        if (primaryId !== capitalizedId) {
+          try {
+            const res2 = await appwriteDatabases.listDocuments(
+              appwriteConfig.databaseId,
+              capitalizedId,
+              [Query.limit(100)]
+            );
+            resolvedCollectionIds[key] = capitalizedId;
+            return { ok: true, documents: res2.documents };
+          } catch (err2) {
+            return { ok: false, error: err2.message };
+          }
+        }
+        return { ok: false, error: err1.message };
+      }
+    }
+
+    // تحديث شارات حالة السحابة في الواجهة
+    function updateCloudStatusUI() {
+      const loginBadge = document.getElementById('login-cloud-badge');
+      const fallbackBanner = document.getElementById('fallback-banner');
+      const fallbackReason = document.getElementById('fallback-reason');
+      const diagText = document.getElementById('cloud-diag-text');
+
+      if (diagText) diagText.textContent = cloudDiagnostic;
+
+      if (isCloudConnected) {
+        if (loginBadge) {
+          loginBadge.className = 'mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+          loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>متصل بـ Appwrite Cloud (Frankfurt)</span>`;
+        }
+        if (fallbackBanner) fallbackBanner.classList.add('hidden');
+        document.querySelectorAll('.cloud-dot').forEach(el => {
+          el.className = 'cloud-dot w-2.5 h-2.5 rounded-full bg-emerald-500';
+        });
+        document.querySelectorAll('.cloud-text').forEach(el => {
+          el.textContent = 'Appwrite متصل';
+        });
+      } else {
+        if (loginBadge) {
+          loginBadge.className = 'mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>وضع محلي (تحقق من إعدادات السحابة)</span>`;
+        }
+        if (fallbackBanner) {
+          fallbackBanner.classList.remove('hidden');
+          if (fallbackReason) fallbackReason.textContent = `يعمل التطبيق حالياً بالوضع المحلي الاحتياطي (${cloudDiagnostic})`;
+        }
+        document.querySelectorAll('.cloud-dot').forEach(el => {
+          el.className = 'cloud-dot w-2.5 h-2.5 rounded-full bg-amber-500';
+        });
+        document.querySelectorAll('.cloud-text').forEach(el => {
+          el.textContent = 'وضع محلي';
+        });
+      }
+    }
+
+    /*************************************************************************
+     * 3. طبقة إدارة البيانات المزدوجة (Appwrite Cloud + LocalStorage Fallback)
+     *************************************************************************/
+    function saveLocalBackup() {
+      localStorage.setItem('pet_lib_data_v1', JSON.stringify({
+        books: state.books,
+        shelves: state.shelves,
+        borrowers: state.borrowers,
+        loans: state.loans,
+        reservations: state.reservations,
+        activities: state.activities
+      }));
+    }
+
+    function loadLocalBackup() {
+      const raw = localStorage.getItem('pet_lib_data_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.books = parsed.books || [];
+        state.shelves = parsed.shelves || [];
+        state.borrowers = parsed.borrowers || [];
+        state.loans = parsed.loans || [];
+        state.reservations = parsed.reservations || [];
+        state.activities = parsed.activities || [];
+      } else {
+        // بيانات تجريبية أولية ترحيبية في حال كانت قاعدة البيانات فارغة تماماً
+        state.shelves = [
+          { $id: 'sh_1', cabinet: 'خزانة A', shelf: 'رف 1', notes: 'هندسة الحفر والمكامن' },
+          { $id: 'sh_2', cabinet: 'خزانة B', shelf: 'رف 1', notes: 'الإنتاج والتكرير والسلامة' }
+        ];
+      }
+    }
+
+    async function syncAllData(showToastMsg = false) {
+      const syncIcon = document.querySelector('#mobile-sync-btn i');
+      if (syncIcon) syncIcon.classList.add('fa-spin');
+
+      if (!isCloudConnected) {
+        await initAppwrite();
+      }
+
+      if (isCloudConnected) {
+        try {
+          const keys = ['books', 'shelves', 'borrowers', 'loans', 'reservations', 'activities'];
+          const results = await Promise.all(keys.map(k => safeListDocuments(k)));
+
+          if (results[0].ok) state.books = results[0].documents;
+          if (results[1].ok) state.shelves = results[1].documents;
+          if (results[2].ok) state.borrowers = results[2].documents;
+          if (results[3].ok) state.loans = results[3].documents;
+          if (results[4].ok) state.reservations = results[4].documents;
+          if (results[5].ok) state.activities = results[5].documents.reverse();
+
+          saveLocalBackup();
+          if (showToastMsg) showToast('تمت مزامنة البيانات مع Appwrite Cloud بنجاح', 'success');
+        } catch (err) {
+          console.error('Sync error:', err);
+          loadLocalBackup();
+          if (showToastMsg) showToast('تعذرت المزامنة، تم تحميل النسخة المحلية', 'warning');
+        }
+      } else {
+        loadLocalBackup();
+        if (showToastMsg) showToast('لا يوجد اتصال سحابي، تم تحميل البيانات المحلية', 'warning');
+      }
+
+      if (syncIcon) syncIcon.classList.remove('fa-spin');
+      if (state.currentUser) renderCurrentTab();
+    }
+
+    // إنشاء سجل جديد في السحابة والمحلي
+    async function dbCreate(collectionKey, payload) {
+      const cleanPayload = sanitizePayload(payload);
+      let createdDoc = {
+        $id: 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ...cleanPayload
+      };
+
+      if (isCloudConnected) {
+        try {
+          const { ID } = Appwrite;
+          const colId = resolvedCollectionIds[collectionKey];
+          const res = await appwriteDatabases.createDocument(
+            appwriteConfig.databaseId,
+            colId,
+            ID.unique(),
+            cleanPayload
+          );
+          createdDoc = res;
+        } catch (err) {
+          console.error(`Appwrite create error (${collectionKey}):`, err);
+          showToast(`تنبيه سحابي (${collectionKey}): ${err.message}`, 'warning');
+        }
+      }
+
+      if (collectionKey === 'activities') {
+        state[collectionKey].unshift(createdDoc);
+      } else {
+        state[collectionKey].unshift(createdDoc);
+      }
+      saveLocalBackup();
+      return createdDoc;
+    }
+
+    // تحديث سجل موجود
+    async function dbUpdate(collectionKey, docId, payload) {
+      const cleanPayload = sanitizePayload(payload);
+
+      if (isCloudConnected && !docId.startsWith('loc_')) {
+        try {
+          const colId = resolvedCollectionIds[collectionKey];
+          await appwriteDatabases.updateDocument(
+            appwriteConfig.databaseId,
+            colId,
+            docId,
+            cleanPayload
+          );
+        } catch (err) {
+          console.error(`Appwrite update error (${collectionKey}):`, err);
+          showToast(`خطأ تحديث سحابي: ${err.message}`, 'warning');
+        }
+      }
+
+      const idx = state[collectionKey].findIndex(item => item.$id === docId);
+      if (idx !== -1) {
+        state[collectionKey][idx] = { ...state[collectionKey][idx], ...cleanPayload };
+      }
+      saveLocalBackup();
+    }
+
+    // حذف سجل
+    async function dbDelete(collectionKey, docId) {
+      if (isCloudConnected && !docId.startsWith('loc_')) {
+        try {
+          const colId = resolvedCollectionIds[collectionKey];
+          await appwriteDatabases.deleteDocument(
+            appwriteConfig.databaseId,
+            colId,
+            docId
+          );
+        } catch (err) {
+          console.error(`Appwrite delete error (${collectionKey}):`, err);
+          showToast(`خطأ حذف سحابي: ${err.message}`, 'warning');
+        }
+      }
+
+      state[collectionKey] = state[collectionKey].filter(item => item.$id !== docId);
+      saveLocalBackup();
+    }
+
+    // إزالة الحقول النظامية الخاصة بـ Appwrite ($id, $createdAt...) قبل الإرسال
+    function sanitizePayload(obj) {
+      const clean = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (!k.startsWith('$') && v !== undefined) {
+          clean[k] = v === null ? '' : String(v);
+        }
+      }
+      return clean;
+    }
+
+    // تسجيل نشاط تلقائي في جدول activities
+    async function logActivity(action, details) {
+      const userName = state.currentUser ? state.currentUser.name : 'النظام';
+      const now = new Date().toLocaleString('ar-DZ', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+      await dbCreate('activities', {
+        action,
+        details,
+        user: userName,
+        timestamp: now
+      });
+    }
+
+    /*************************************************************************
+     * 4. نظام تسجيل الدخول والصلاحيات (RBAC)
+     *************************************************************************/
+    const ROLES_CONFIG = {
+      admin: {
+        label: 'أمين المكتبة (مدير)',
+        pin: '9991',
+        tabs: ['dashboard', 'books', 'loans', 'borrowers', 'shelves', 'reservations', 'activities'],
+        canEditBooks: true,
+        canDeleteBooks: true,
+        canManageLoans: true,
+        canManageShelves: true
+      },
+      staff: {
+        label: 'مساعد النادي',
+        pin: '1999',
+        tabs: ['dashboard', 'books', 'loans', 'borrowers', 'shelves', 'reservations'],
+        canEditBooks: true,
+        canDeleteBooks: false,
+        canManageLoans: true,
+        canManageShelves: false
+      },
+      viewer: {
+        label: 'قارئ / عضو النادي',
+        pin: '',
+        tabs: ['dashboard', 'books', 'shelves', 'reservations'],
+        canEditBooks: false,
+        canDeleteBooks: false,
+        canManageLoans: false,
+        canManageShelves: false
+      }
+    };
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'الرئيسية', icon: 'fa-chart-pie' },
+      { id: 'books', label: 'الكتب', icon: 'fa-book' },
+      { id: 'loans', label: 'الإعارات', icon: 'fa-hand-holding-hand' },
+      { id: 'borrowers', label: 'المستعيرون', icon: 'fa-users' },
+      { id: 'shelves', label: 'الخزائن', icon: 'fa-layer-group' },
+      { id: 'reservations', label: 'الحجوزات', icon: 'fa-bookmark' },
+      { id: 'activities', label: 'السجل', icon: 'fa-clock-rotate-left' }
+    ];
+
+    let selectedLoginRole = 'admin';
+
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(b => {
+          b.className = 'role-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border border-zinc-700 bg-zinc-800/70 text-zinc-300 hover:border-zinc-600 transition';
+        });
+        btn.className = 'role-btn active flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 border-orange-500 bg-orange-500/15 text-white transition';
+        selectedLoginRole = btn.dataset.role;
+
+        const nameInput = document.getElementById('login-username');
+        const pinWrapper = document.getElementById('pin-field-wrapper');
+        if (selectedLoginRole === 'admin') {
+          nameInput.value = 'أمين المكتبة';
+          pinWrapper.classList.remove('hidden');
+        } else if (selectedLoginRole === 'staff') {
+          nameInput.value = 'مساعد النادي';
+          pinWrapper.classList.remove('hidden');
+        } else {
+          nameInput.value = 'عضو زائر';
+          pinWrapper.classList.add('hidden');
+        }
+      });
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('login-username').value.trim() || 'عضو النادي';
+      const pin = document.getElementById('login-pin').value.trim();
+      const roleCfg = ROLES_CONFIG[selectedLoginRole];
+
+      if (roleCfg.pin && pin !== roleCfg.pin) {
+        showToast('رمز الدخول (PIN) غير صحيح!', 'error');
+        return;
+      }
+
+      state.currentUser = { name, role: selectedLoginRole };
+      localStorage.setItem('pet_lib_session', JSON.stringify(state.currentUser));
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('sidebar-user-name').textContent = name;
+      document.getElementById('sidebar-user-role').textContent = roleCfg.label;
+
+      buildNavigation();
+      await syncAllData(false);
+      switchTab('dashboard');
+      showToast(`مرحباً بك، ${name}`, 'success');
+    });
+
+    function logout() {
+      state.currentUser = null;
+      localStorage.removeItem('pet_lib_session');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function hasPermission(permKey) {
+      if (!state.currentUser) return false;
+      return !!ROLES_CONFIG[state.currentUser.role][permKey];
+    }
+
+    function buildNavigation() {
+      const allowedTabs = ROLES_CONFIG[state.currentUser.role].tabs;
+      const items = NAV_ITEMS.filter(item => allowedTabs.includes(item.id));
+
+      // القائمة الجانبية
+      const desktopNav = document.getElementById('desktop-nav');
+      desktopNav.innerHTML = items.map(item => `
+        <button onclick="switchTab('${item.id}')" data-nav="${item.id}"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-zinc-400 hover:text-white hover:bg-zinc-900 transition">
+          <i class="fa-solid ${item.icon} w-5 text-center"></i>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      // القائمة السفلية للهاتف (أهم 5 تبويبات)
+      const mobileNav = document.getElementById('mobile-bottom-nav');
+      const mobileItems = items.slice(0, 5);
+      mobileNav.innerHTML = mobileItems.map(item => `
+        <button onclick="switchTab('${item.id}')" data-nav="${item.id}"
+          class="nav-item flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-400 hover:text-white transition min-w-[56px]">
+          <i class="fa-solid ${item.icon} text-base mb-0.5"></i>
+          <span class="text-[10px] font-bold">${item.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      const navObj = NAV_ITEMS.find(n => n.id === tabId);
+      document.getElementById('page-title').textContent = navObj ? navObj.label : 'Petroleum Library';
+
+      document.querySelectorAll('.nav-item').forEach(el => {
+        const isActive = el.dataset.nav === tabId;
+        if (el.closest('#desktop-nav')) {
+          el.className = isActive
+            ? 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold bg-orange-500 text-white shadow-lg shadow-orange-500/20 transition'
+            : 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-zinc-400 hover:text-white hover:bg-zinc-900 transition';
+        } else {
+          el.className = isActive
+            ? 'nav-item flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-orange-500 bg-orange-500/10 transition min-w-[56px]'
+            : 'nav-item flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-400 hover:text-white transition min-w-[56px]';
+        }
+      });
+
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const container = document.getElementById('main-content');
+      switch (state.activeTab) {
+        case 'dashboard': container.innerHTML = renderDashboard(); break;
+        case 'books': container.innerHTML = renderBooksPage(); break;
+        case 'loans': container.innerHTML = renderLoansPage(); break;
+        case 'borrowers': container.innerHTML = renderBorrowersPage(); break;
+        case 'shelves': container.innerHTML = renderShelvesPage(); break;
+        case 'reservations': container.innerHTML = renderReservationsPage(); break;
+        case 'activities': container.innerHTML = renderActivitiesPage(); break;
+      }
+    }
+
+    /*************************************************************************
+     * 5. بناء واجهات الصفحات (Dashboard, Books, Loans, Borrowers, Shelves...)
+     *************************************************************************/
+    function renderDashboard() {
+      const totalBooks = state.books.length;
+      const availableBooks = state.books.filter(b => b.status === 'متاح').length;
+      const loanedBooks = state.books.filter(b => b.status === 'معار').length;
+      const activeReservations = state.reservations.filter(r => r.status === 'نشط').length;
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      const overdueLoans = state.loans.filter(l => l.status === 'معار' && l.dueDate && l.dueDate < todayStr);
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- بطاقة الترحيب السريعة -->
+          <div class="bg-gradient-to-l from-zinc-950 via-zinc-900 to-zinc-950 text-white rounded-3xl p-6 border border-zinc-800 relative overflow-hidden">
+            <div class="absolute -left-10 -bottom-10 w-44 h-44 rounded-full bg-orange-500/15 blur-2xl"></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 text-xs font-bold mb-2">
+                  Petroleum Club • مكتبة النادي
+                </span>
+                <h2 class="font-display text-xl sm:text-2xl font-extrabold">أهلاً بك، ${escapeHtml(state.currentUser.name)}</h2>
+                <p class="text-zinc-400 text-xs sm:text-sm mt-1">تابع حالة الكتب، الإعارات الجارية، ومواقع الخزائن في لحظة واحدة.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${hasPermission('canEditBooks') ? `
+                  <button onclick="openBookModal()" class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-orange-500/25">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>إضافة كتاب</span>
+                  </button>
+                ` : ''}
+                ${hasPermission('canManageLoans') ? `
+                  <button onclick="openLoanModal()" class="px-4 py-2.5 rounded-2xl bg-white text-zinc-950 hover:bg-zinc-100 font-bold text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-hand text-orange-500"></i>
+                    <span>إعارة جديدة</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- بطاقات الإحصائيات -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div onclick="switchTab('books')" class="cursor-pointer bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200/80 shadow-sm hover:border-orange-400 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-zinc-950 text-orange-500 flex items-center justify-center">
+                  <i class="fa-solid fa-books text-lg"></i>
+                </div>
+                <span class="text-[11px] font-bold text-zinc-400">الإجمالي</span>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950">${totalBooks}</p>
+              <p class="text-xs text-zinc-500 mt-1">كتاب مسجل في الفهرس</p>
+            </div>
+
+            <div onclick="filterBooksShortcut('متاح')" class="cursor-pointer bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200/80 shadow-sm hover:border-emerald-400 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i class="fa-solid fa-circle-check text-lg"></i>
+                </div>
+                <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">جاهز</span>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950">${availableBooks}</p>
+              <p class="text-xs text-zinc-500 mt-1">كتاب متاح على الرفوف</p>
+            </div>
+
+            <div onclick="switchTab('loans')" class="cursor-pointer bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200/80 shadow-sm hover:border-orange-400 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                  <i class="fa-solid fa-arrow-up-right-from-square text-lg"></i>
+                </div>
+                ${overdueLoans.length > 0 ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">${overdueLoans.length} متأخر</span>` : ''}
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950">${loanedBooks}</p>
+              <p class="text-xs text-zinc-500 mt-1">كتاب معار حالياً</p>
+            </div>
+
+            <div onclick="switchTab('reservations')" class="cursor-pointer bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200/80 shadow-sm hover:border-amber-400 transition">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i class="fa-solid fa-bookmark text-lg"></i>
+                </div>
+                <span class="text-[11px] font-bold text-zinc-400">قيد الانتظار</span>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950">${activeReservations}</p>
+              <p class="text-xs text-zinc-500 mt-1">حجز نشط للأعضاء</p>
+            </div>
+          </div>
+
+          <!-- تنبيه الإعارات المتأخرة إن وجدت -->
+          ${overdueLoans.length > 0 ? `
+            <div class="bg-red-50 border border-red-200 rounded-3xl p-4 sm:p-5">
+              <h3 class="font-display font-bold text-sm text-red-800 flex items-center gap-2 mb-3">
+                <i class="fa-solid fa-bell text-red-600"></i>
+                <span>تنبيه: توجد ${overdueLoans.length} إعارات تجاوزت موعد الإرجاع</span>
+              </h3>
+              <div class="space-y-2">
+                ${overdueLoans.map(l => `
+                  <div class="bg-white rounded-2xl p-3 flex items-center justify-between gap-2 text-xs border border-red-100">
+                    <div>
+                      <span class="font-bold text-zinc-900">${escapeHtml(l.bookTitle)}</span>
+                      <span class="text-zinc-500 mx-1">•</span>
+                      <span class="text-zinc-700">${escapeHtml(l.borrowerName)}</span>
+                    </div>
+                    <span class="text-red-600 font-bold">استحقاق: ${escapeHtml(l.dueDate)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- أحدث الكتب المضافة + آخر النشاطات -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-3xl p-5 border border-zinc-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-base text-zinc-950">أحدث الكتب في المكتبة</h3>
+                <button onclick="switchTab('books')" class="text-xs font-bold text-orange-600 hover:underline">عرض الكل</button>
+              </div>
+              ${state.books.length === 0 ? `
+                <div class="text-center py-10 text-zinc-400">
+                  <i class="fa-solid fa-book-open text-3xl mb-2"></i>
+                  <p class="text-sm">لا توجد كتب مضافة بعد. اضغط على "إضافة كتاب" للبدء!</p>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${state.books.slice(0, 4).map(book => `
+                    <div onclick="openBookDetails('${book.$id}')" class="cursor-pointer p-3 rounded-2xl border border-zinc-100 hover:border-orange-300 bg-zinc-50/60 flex items-center gap-3 transition">
+                      <img src="${book.cover || getBookPlaceholder(book.title)}" onerror="this.src='${getBookPlaceholder(book.title)}'" class="w-12 h-16 rounded-xl object-cover bg-zinc-200 shrink-0" />
+                      <div class="min-w-0 flex-1">
+                        <h4 class="font-bold text-sm text-zinc-900 truncate">${escapeHtml(book.title)}</h4>
+                        <p class="text-xs text-zinc-500 truncate">${escapeHtml(book.author)}</p>
+                        <div class="flex items-center gap-2 mt-1.5">
+                          ${renderStatusBadge(book.status)}
+                          <span class="text-[11px] text-zinc-500 font-mono">${escapeHtml(book.bookCode || '')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- آخر النشاطات -->
+            <div class="bg-white rounded-3xl p-5 border border-zinc-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-base text-zinc-950">آخر النشاطات</h3>
+                ${hasPermission('canManageShelves') ? `<button onclick="switchTab('activities')" class="text-xs font-bold text-orange-600 hover:underline">السجل الكامل</button>` : ''}
+              </div>
+              ${state.activities.length === 0 ? `
+                <p class="text-xs text-zinc-400 text-center py-8">لا توجد نشاطات مسجلة حتى الآن.</p>
+              ` : `
+                <div class="space-y-3">
+                  ${state.activities.slice(0, 5).map(act => `
+                    <div class="flex items-start gap-2.5 text-xs pb-2.5 border-b border-zinc-100 last:border-0">
+                      <div class="w-7 h-7 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-bolt text-[11px]"></i>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="font-bold text-zinc-800">${escapeHtml(act.action)}</p>
+                        <p class="text-zinc-500 truncate">${escapeHtml(act.details)}</p>
+                        <p class="text-[10px] text-zinc-400 mt-0.5">${escapeHtml(act.user)} • ${escapeHtml(act.timestamp)}</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBooksPage() {
+      const cabinets = [...new Set(state.books.map(b => b.cabinet).filter(Boolean))];
+      const filtered = state.books.filter(b => {
+        const q = state.filters.search.toLowerCase();
+        const matchSearch = !q ||
+          (b.title || '').toLowerCase().includes(q) ||
+          (b.author || '').toLowerCase().includes(q) ||
+          (b.bookCode || '').toLowerCase().includes(q) ||
+          (b.category || '').toLowerCase().includes(q);
+        const matchStatus = state.filters.status === 'all' || b.status === state.filters.status;
+        const matchCabinet = state.filters.cabinet === 'all' || b.cabinet === state.filters.cabinet;
+        return matchSearch && matchStatus && matchCabinet;
+      });
+
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <!-- شريط البحث والإضافة -->
+          <div class="bg-white rounded-3xl p-4 border border-zinc-200/80 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                <input type="text" value="${escapeHtml(state.filters.search)}" oninput="updateBookFilter('search', this.value)"
+                  placeholder="ابحث بالعنوان، المؤلف، التصنيف، أو رمز الكتاب..."
+                  class="w-full rounded-2xl bg-zinc-50 border border-zinc-200 focus:border-orange-500 focus:bg-white py-2.5 pr-10 pl-4 text-sm outline-none transition" />
+              </div>
+
+              ${hasPermission('canEditBooks') ? `
+                <button onclick="openBookModal()" class="px-5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-orange-500/20 shrink-0">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>إضافة كتاب</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- فلاتر الحالة والخزانة -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${['all', 'متاح', 'معار', 'محجوز'].map(st => `
+                <button onclick="updateBookFilter('status', '${st}')"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${state.filters.status === st ? 'bg-zinc-950 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'}">
+                  ${st === 'all' ? 'جميع الحالات' : st}
+                </button>
+              `).join('')}
+
+              ${cabinets.length > 0 ? `
+                <select onchange="updateBookFilter('cabinet', this.value)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700 outline-none shrink-0">
+                  <option value="all">كل الخزائن</option>
+                  ${cabinets.map(c => `<option value="${escapeHtml(c)}" ${state.filters.cabinet === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- شبكة عرض الكتب -->
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-3xl p-12 text-center border border-zinc-200/80">
+              <div class="w-16 h-16 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mx-auto mb-3 text-2xl">
+                <i class="fa-solid fa-book-bookmark"></i>
+              </div>
+              <h3 class="font-display font-bold text-base text-zinc-900">لا توجد كتب مطابقة</h3>
+              <p class="text-xs text-zinc-500 mt-1">جرّب تغيير كلمات البحث أو أضف كتباً جديدة إلى المكتبة.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${filtered.map(book => `
+                <div class="bg-white rounded-3xl border border-zinc-200/80 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition">
+                  <div onclick="openBookDetails('${book.$id}')" class="cursor-pointer p-4 flex gap-3.5">
+                    <img src="${book.cover || getBookPlaceholder(book.title)}" onerror="this.src='${getBookPlaceholder(book.title)}'"
+                      class="w-20 h-28 rounded-2xl object-cover bg-zinc-100 border border-zinc-200 shrink-0" />
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-start justify-between gap-1">
+                        ${renderStatusBadge(book.status)}
+                        <span class="text-[11px] font-mono font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-lg">${escapeHtml(book.bookCode || '-')}</span>
+                      </div>
+                      <h3 class="font-display font-bold text-base text-zinc-950 mt-2 line-clamp-2 leading-snug">${escapeHtml(book.title)}</h3>
+                      <p class="text-xs text-zinc-500 mt-1 truncate">${escapeHtml(book.author)}</p>
+                      <div class="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-xl w-fit">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span>${escapeHtml(book.cabinet || 'غير محدد')} • ${escapeHtml(book.shelf || '-')}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- أزرار التحكم بالكتاب -->
+                  <div class="px-4 py-3 bg-zinc-50 border-t border-zinc-100 flex items-center justify-between gap-2">
+                    <button onclick="openQrPrintModal('${book.$id}')" class="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-orange-500 transition">
+                      <i class="fa-solid fa-qrcode"></i>
+                      <span>QR</span>
+                    </button>
+
+                    <div class="flex items-center gap-1.5">
+                      ${book.status === 'متاح' && hasPermission('canManageLoans') ? `
+                        <button onclick="openLoanModal('${book.$id}')" class="px-3 py-1.5 rounded-xl bg-orange-500 text-white text-xs font-bold hover:bg-orange-600">إعارة</button>
+                      ` : `
+                        <button onclick="openReservationModal('${book.$id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold hover:bg-amber-200">حجز</button>
+                      `}
+
+                      ${hasPermission('canEditBooks') ? `
+                        <button onclick="openBookModal('${book.$id}')" title="تعديل" class="p-2 rounded-xl bg-white border border-zinc-200 text-zinc-600 hover:text-orange-600">
+                          <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                      ` : ''}
+
+                      ${hasPermission('canDeleteBooks') ? `
+                        <button onclick="deleteBook('${book.$id}')" title="حذف" class="p-2 rounded-xl bg-white border border-zinc-200 text-zinc-600 hover:text-red-600">
+                          <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderLoansPage() {
+      const todayStr = new Date().toISOString().split('T')[0];
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-zinc-200/80 shadow-sm">
+            <div>
+              <h2 class="font-display font-bold text-base text-zinc-950">سجل الإعارات والإرجاع</h2>
+              <p class="text-xs text-zinc-500">تتبع الكتب المعارة وتأكيد استلامها عند الإرجاع</p>
+            </div>
+            ${hasPermission('canManageLoans') ? `
+              <button onclick="openLoanModal()" class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-orange-500/20">
+                <i class="fa-solid fa-plus"></i>
+                <span>تسجيل إعارة</span>
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.loans.length === 0 ? `
+            <div class="bg-white rounded-3xl p-12 text-center border border-zinc-200/80 text-zinc-400">
+              <i class="fa-solid fa-hand-holding-hand text-3xl mb-2"></i>
+              <p class="text-sm">لا توجد عمليات إعارة مسجلة حالياً.</p>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${state.loans.map(loan => {
+                const isActive = loan.status === 'معار';
+                const isOverdue = isActive && loan.dueDate && loan.dueDate < todayStr;
+                return `
+                  <div class="bg-white rounded-3xl p-4 border ${isOverdue ? 'border-red-300 bg-red-50/30' : 'border-zinc-200/80'} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isActive ? (isOverdue ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700') : 'bg-emerald-100 text-emerald-700'}">
+                          ${isActive ? (isOverdue ? 'متأخر عن الإرجاع' : 'معار حالياً') : 'تم الإرجاع'}
+                        </span>
+                        <h4 class="font-display font-bold text-base text-zinc-950">${escapeHtml(loan.bookTitle)}</h4>
+                      </div>
+                      <p class="text-xs text-zinc-600">
+                        <i class="fa-solid fa-user text-orange-500 ml-1"></i>
+                        المستعير: <strong>${escapeHtml(loan.borrowerName)}</strong>
+                      </p>
+                      <p class="text-[11px] text-zinc-500">
+                        تاريخ الإعارة: ${escapeHtml(loan.loanDate)} • موعد الإرجاع: <strong>${escapeHtml(loan.dueDate)}</strong>
+                        ${loan.returnDate ? ` • أُرجع في: <span class="text-emerald-600 font-bold">${escapeHtml(loan.returnDate)}</span>` : ''}
+                      </p>
+                    </div>
+
+                    ${isActive && hasPermission('canManageLoans') ? `
+                      <button onclick="returnLoan('${loan.$id}')" class="px-4 py-2.5 rounded-2xl bg-zinc-950 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shrink-0">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>تأكيد الإرجاع</span>
+                      </button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderBorrowersPage() {
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-zinc-200/80 shadow-sm">
+            <div>
+              <h2 class="font-display font-bold text-base text-zinc-950">أعضاء النادي والمستعيرون</h2>
+              <p class="text-xs text-zinc-500">إدارة بيانات المستعيرين وسجل استعاراتهم</p>
+            </div>
+            ${hasPermission('canManageLoans') ? `
+              <button onclick="openModal('borrower-modal')" class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-orange-500/20">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>عضو جديد</span>
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.borrowers.length === 0 ? `
+            <div class="bg-white rounded-3xl p-12 text-center border border-zinc-200/80 text-zinc-400">
+              <i class="fa-solid fa-users text-3xl mb-2"></i>
+              <p class="text-sm">لم يتم تسجيل أي مستعير بعد.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${state.borrowers.map(b => {
+                const activeLoansCount = state.loans.filter(l => l.borrowerId === b.$id && l.status === 'معار').length;
+                return `
+                  <div class="bg-white rounded-3xl p-4 border border-zinc-200/80 shadow-sm flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <img src="${b.photo || `https://placehold.co/100x100/18181B/F97316?text=${encodeURIComponent((b.fullName || 'U')[0])}`}"
+                        class="w-12 h-12 rounded-2xl object-cover bg-zinc-900 shrink-0" />
+                      <div class="min-w-0">
+                        <h4 class="font-bold text-sm text-zinc-950 truncate">${escapeHtml(b.fullName)}</h4>
+                        <p class="text-xs text-zinc-500 truncate">${escapeHtml(b.contact)}</p>
+                        <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-lg ${activeLoansCount > 0 ? 'bg-orange-50 text-orange-600' : 'bg-zinc-100 text-zinc-500'}">
+                          إعارات نشطة: ${activeLoansCount}
+                        </span>
+                      </div>
+                    </div>
+                    ${hasPermission('canDeleteBooks') ? `
+                      <button onclick="deleteBorrower('${b.$id}')" class="p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderShelvesPage() {
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-zinc-200/80 shadow-sm">
+            <div>
+              <h2 class="font-display font-bold text-base text-zinc-950">خريطة الخزائن والرفوف</h2>
+              <p class="text-xs text-zinc-500">توزيع الكتب حسب الخزائن لتسهيل الوصول السريع</p>
+            </div>
+            ${hasPermission('canManageShelves') ? `
+              <button onclick="openModal('shelf-modal')" class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-orange-500/20">
+                <i class="fa-solid fa-plus"></i>
+                <span>إضافة رف</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.shelves.map(sh => {
+              const booksOnShelf = state.books.filter(b => b.cabinet === sh.cabinet && (!sh.shelf || b.shelf === sh.shelf));
+              return `
+                <div class="bg-white rounded-3xl p-5 border border-zinc-200/80 shadow-sm space-y-3">
+                  <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-11 h-11 rounded-2xl bg-zinc-950 text-orange-500 flex items-center justify-center">
+                        <i class="fa-solid fa-cabinet-filing text-lg"></i>
+                      </div>
+                      <div>
+                        <h3 class="font-display font-bold text-base text-zinc-950">${escapeHtml(sh.cabinet)} — ${escapeHtml(sh.shelf)}</h3>
+                        <p class="text-xs text-zinc-500">${escapeHtml(sh.notes || 'بدون ملاحظات')}</p>
+                      </div>
+                    </div>
+                    ${hasPermission('canManageShelves') ? `
+                      <button onclick="deleteShelf('${sh.$id}')" class="p-2 text-zinc-400 hover:text-red-600">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <div class="pt-2 border-t border-zinc-100">
+                    <p class="text-xs font-bold text-zinc-700 mb-2">الكتب الموجودة (${booksOnShelf.length}):</p>
+                    ${booksOnShelf.length === 0 ? `
+                      <p class="text-xs text-zinc-400">لا توجد كتب مسجلة على هذا الرف حالياً.</p>
+                    ` : `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${booksOnShelf.map(b => `
+                          <button onclick="openBookDetails('${b.$id}')" class="px-2.5 py-1 rounded-xl bg-zinc-100 hover:bg-orange-100 text-zinc-800 text-xs font-semibold transition">
+                            ${escapeHtml(b.title)}
+                          </button>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReservationsPage() {
+      return `
+        <div class="space-y-5 animate-fade-up">
+          <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-zinc-200/80 shadow-sm">
+            <div>
+              <h2 class="font-display font-bold text-base text-zinc-950">حجوزات الكتب</h2>
+              <p class="text-xs text-zinc-500">حجز الكتب مسبقاً أو تحويل الحجز إلى إعارة فورية</p>
+            </div>
+            <button onclick="openReservationModal()" class="px-4 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-orange-500/20">
+              <i class="fa-solid fa-bookmark"></i>
+              <span>حجز كتاب</span>
+            </button>
+          </div>
+
+          ${state.reservations.length === 0 ? `
+            <div class="bg-white rounded-3xl p-12 text-center border border-zinc-200/80 text-zinc-400">
+              <i class="fa-solid fa-bookmark text-3xl mb-2"></i>
+              <p class="text-sm">لا توجد حجوزات مسجلة حالياً.</p>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${state.reservations.map(res => `
+                <div class="bg-white rounded-3xl p-4 border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${res.status === 'نشط' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-100 text-zinc-600'}">
+                        ${escapeHtml(res.status)}
+                      </span>
+                      <h4 class="font-bold text-sm text-zinc-950">${escapeHtml(res.bookTitle)}</h4>
+                    </div>
+                    <p class="text-xs text-zinc-600 mt-1">الحاجز: <strong>${escapeHtml(res.reserverName)}</strong> (${escapeHtml(res.reserverContact)})</p>
+                    <p class="text-[11px] text-zinc-400">تاريخ الحجز: ${escapeHtml(res.reservedAt)}</p>
+                  </div>
+
+                  ${res.status === 'نشط' && hasPermission('canManageLoans') ? `
+                    <div class="flex gap-2">
+                      <button onclick="fulfillReservation('${res.$id}')" class="px-3.5 py-2 rounded-xl bg-zinc-950 text-white text-xs font-bold hover:bg-orange-500 transition">تحويل لإعارة</button>
+                      <button onclick="cancelReservation('${res.$id}')" class="px-3 py-2 rounded-xl bg-zinc-100 text-zinc-600 text-xs font-bold hover:bg-red-100 hover:text-red-700">إلغاء</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderActivitiesPage() {
+      return `
+        <div class="bg-white rounded-3xl p-5 border border-zinc-200/80 shadow-sm space-y-4 animate-fade-up">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-bold text-base text-zinc-950">سجل نشاطات المكتبة</h2>
+              <p class="text-xs text-zinc-500">توثيق تلقائي لكل عمليات الإضافة والإعارة والإرجاع</p>
+            </div>
+            <span class="text-xs font-bold bg-zinc-100 px-3 py-1 rounded-full text-zinc-700">${state.activities.length} عملية</span>
+          </div>
+
+          <div class="space-y-2.5">
+            ${state.activities.map(act => `
+              <div class="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-xl bg-zinc-950 text-orange-500 flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                  </div>
+                  <div>
+                    <p class="font-bold text-sm text-zinc-900">${escapeHtml(act.action)}</p>
+                    <p class="text-xs text-zinc-600 mt-0.5">${escapeHtml(act.details)}</p>
+                  </div>
+                </div>
+                <div class="text-left shrink-0">
+                  <span class="block text-xs font-bold text-orange-600">${escapeHtml(act.user)}</span>
+                  <span class="block text-[11px] text-zinc-400">${escapeHtml(act.timestamp)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 6. عمليات النماذج (إضافة كتاب، إعارة، مستعير، حجز، رف، إعدادات السحابة)
+     *************************************************************************/
+    function openBookModal(bookId = null) {
+      const form = document.getElementById('book-form');
+      form.reset();
+      document.getElementById('book-doc-id').value = '';
+
+      // تعبئة قائمة الخزائن المقترحة
+      const datalist = document.getElementById('cabinets-datalist');
+      const uniqueCabs = [...new Set(state.shelves.map(s => s.cabinet))];
+      datalist.innerHTML = uniqueCabs.map(c => `<option value="${escapeHtml(c)}">`).join('');
+
+      if (bookId) {
+        const book = state.books.find(b => b.$id === bookId);
+        if (!book) return;
+        document.getElementById('book-modal-title').innerHTML = `<i class="fa-solid fa-pen text-orange-500"></i><span>تعديل بيانات الكتاب</span>`;
+        document.getElementById('book-doc-id').value = book.$id;
+        document.getElementById('book-title').value = book.title || '';
+        document.getElementById('book-author').value = book.author || '';
+        document.getElementById('book-category').value = book.category || 'هندسة الحفر';
+        document.getElementById('book-code').value = book.bookCode || '';
+        document.getElementById('book-status').value = book.status || 'متاح';
+        document.getElementById('book-cabinet').value = book.cabinet || '';
+        document.getElementById('book-shelf').value = book.shelf || '';
+        document.getElementById('book-position').value = book.position || '';
+        document.getElementById('book-cover').value = book.cover || '';
+        document.getElementById('book-description').value = book.description || '';
+      } else {
+        document.getElementById('book-modal-title').innerHTML = `<i class="fa-solid fa-book-medical text-orange-500"></i><span>إضافة كتاب جديد</span>`;
+        generateRandomBookCode();
+      }
+
+      openModal('book-modal');
+    }
+
+    function generateRandomBookCode() {
+      const num = Math.floor(100 + Math.random() * 900);
+      document.getElementById('book-code').value = `PET-${num}`;
+    }
+
+    document.getElementById('book-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const docId = document.getElementById('book-doc-id').value;
+      const code = document.getElementById('book-code').value.trim().toUpperCase();
+      const payload = {
+        title: document.getElementById('book-title').value.trim(),
+        author: document.getElementById('book-author').value.trim(),
+        category: document.getElementById('book-category').value,
+        bookCode: code,
+        qrCode: code,
+        cabinet: document.getElementById('book-cabinet').value.trim(),
+        shelf: document.getElementById('book-shelf').value.trim(),
+        position: document.getElementById('book-position').value.trim(),
+        status: document.getElementById('book-status').value,
+        description: document.getElementById('book-description').value.trim(),
+        cover: document.getElementById('book-cover').value.trim()
+      };
+
+      closeModal('book-modal');
+      if (docId) {
+        await dbUpdate('books', docId, payload);
+        await logActivity('تعديل كتاب', `تم تعديل بيانات كتاب: ${payload.title}`);
+        showToast('تم تحديث بيانات الكتاب بنجاح', 'success');
+      } else {
+        await dbCreate('books', payload);
+        await logActivity('إضافة كتاب جديد', `تمت إضافة كتاب "${payload.title}" برمز ${payload.bookCode}`);
+        showToast('تمت إضافة الكتاب وحفظه بنجاح', 'success');
+      }
+      renderCurrentTab();
+    });
+
+    async function deleteBook(bookId) {
+      const book = state.books.find(b => b.$id === bookId);
+      if (!book) return;
+      await dbDelete('books', bookId);
+      await logActivity('حذف كتاب', `تم حذف كتاب: ${book.title}`);
+      showToast('تم حذف الكتاب من الفهرس', 'info');
+      renderCurrentTab();
+    }
+
+    // تفاصيل الكتاب السريعة
+    function openBookDetails(bookId) {
+      const book = state.books.find(b => b.$id === bookId);
+      if (!book) return;
+      const modalContent = document.getElementById('book-details-content');
+      modalContent.innerHTML = `
+        <div class="bg-zinc-950 text-white px-5 py-4 flex items-center justify-between">
+          <span class="font-mono text-xs font-bold text-orange-400">${escapeHtml(book.bookCode || '')}</span>
+          <button onclick="closeModal('book-details-modal')" class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex gap-4">
+            <img src="${book.cover || getBookPlaceholder(book.title)}" onerror="this.src='${getBookPlaceholder(book.title)}'"
+              class="w-24 h-32 rounded-2xl object-cover border border-zinc-200 shrink-0" />
+            <div class="space-y-1.5">
+              ${renderStatusBadge(book.status)}
+              <h3 class="font-display font-extrabold text-lg text-zinc-950 leading-snug">${escapeHtml(book.title)}</h3>
+              <p class="text-xs text-zinc-600 font-semibold">${escapeHtml(book.author)}</p>
+              <p class="text-xs text-zinc-500">التصنيف: ${escapeHtml(book.category || '-')}</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-between text-xs">
+            <span class="font-bold text-orange-900"><i class="fa-solid fa-location-dot ml-1"></i> موقع الكتاب في المكتبة:</span>
+            <span class="font-extrabold text-orange-700">${escapeHtml(book.cabinet || '-')} / ${escapeHtml(book.shelf || '-')} / ترتيب ${escapeHtml(book.position || '-')}</span>
+          </div>
+
+          ${book.description ? `<p class="text-xs text-zinc-600 leading-relaxed bg-zinc-50 p-3 rounded-2xl">${escapeHtml(book.description)}</p>` : ''}
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="closeModal('book-details-modal'); openQrPrintModal('${book.$id}')" class="py-2.5 rounded-2xl bg-zinc-950 text-white font-bold text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-qrcode text-orange-500"></i>
+              <span>بطاقة QR</span>
+            </button>
+            ${book.status === 'متاح' && hasPermission('canManageLoans') ? `
+              <button onclick="closeModal('book-details-modal'); openLoanModal('${book.$id}')" class="py-2.5 rounded-2xl bg-orange-500 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i class="fa-solid fa-hand-holding-hand"></i>
+                <span>إعارة الآن</span>
+              </button>
+            ` : `
+              <button onclick="closeModal('book-details-modal'); openReservationModal('${book.$id}')" class="py-2.5 rounded-2xl bg-amber-500 text-white font-bold text-xs flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bookmark"></i>
+                <span>حجز الكتاب</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+      openModal('book-details-modal');
+    }
+
+    // الإعارة والإرجاع
+    function openLoanModal(preselectBookId = null) {
+      const availableBooks = state.books.filter(b => b.status === 'متاح');
+      if (availableBooks.length === 0) {
+        showToast('لا توجد كتب متاحة للإعارة حالياً', 'warning');
+        return;
+      }
+      if (state.borrowers.length === 0) {
+        showToast('يرجى تسجيل مستعير واحد على الأقل أولاً', 'warning');
+        switchTab('borrowers');
+        openModal('borrower-modal');
+        return;
+      }
+
+      const bookSelect = document.getElementById('loan-book-select');
+      bookSelect.innerHTML = availableBooks.map(b =>
+        `<option value="${b.$id}" ${b.$id === preselectBookId ? 'selected' : ''}>${escapeHtml(b.title)} (${escapeHtml(b.bookCode)})</option>`
+      ).join('');
+
+      const borrowerSelect = document.getElementById('loan-borrower-select');
+      borrowerSelect.innerHTML = state.borrowers.map(br =>
+        `<option value="${br.$id}">${escapeHtml(br.fullName)} — ${escapeHtml(br.contact)}</option>`
+      ).join('');
+
+      const today = new Date();
+      const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+      document.getElementById('loan-date').value = today.toISOString().split('T')[0];
+      document.getElementById('loan-due-date').value = nextWeek.toISOString().split('T')[0];
+
+      openModal('loan-modal');
+    }
+
+    document.getElementById('loan-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bookId = document.getElementById('loan-book-select').value;
+      const borrowerId = document.getElementById('loan-borrower-select').value;
+      const book = state.books.find(b => b.$id === bookId);
+      const borrower = state.borrowers.find(br => br.$id === borrowerId);
+      if (!book || !borrower) return;
+
+      const loanPayload = {
+        bookId: book.$id,
+        bookTitle: book.title,
+        borrowerId: borrower.$id,
+        borrowerName: borrower.fullName,
+        loanDate: document.getElementById('loan-date').value,
+        dueDate: document.getElementById('loan-due-date').value,
+        returnDate: '',
+        status: 'معار'
+      };
+
+      closeModal('loan-modal');
+      await dbCreate('loans', loanPayload);
+      await dbUpdate('books', book.$id, { status: 'معار' });
+      await logActivity('إعارة كتاب', `أُعير كتاب "${book.title}" إلى ${borrower.fullName}`);
+      showToast('تم تسجيل الإعارة وتحديث حالة الكتاب', 'success');
+      renderCurrentTab();
+    });
+
+    async function returnLoan(loanId) {
+      const loan = state.loans.find(l => l.$id === loanId);
+      if (!loan) return;
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      await dbUpdate('loans', loanId, {
+        status: 'مُرجع',
+        returnDate: todayStr
+      });
+
+      if (loan.bookId) {
+        await dbUpdate('books', loan.bookId, { status: 'متاح' });
+      }
+      await logActivity('إرجاع كتاب', `تم إرجاع كتاب "${loan.bookTitle}" من ${loan.borrowerName}`);
+      showToast('تم تأكيد إرجاع الكتاب وإتاحته على الرف', 'success');
+      renderCurrentTab();
+    }
+
+    // المستعيرون
+    document.getElementById('borrower-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        fullName: document.getElementById('borrower-name').value.trim(),
+        contact: document.getElementById('borrower-contact').value.trim(),
+        photo: document.getElementById('borrower-photo').value || '',
+        registeredAt: new Date().toISOString().split('T')[0]
+      };
+
+      closeModal('borrower-modal');
+      document.getElementById('borrower-form').reset();
+      await dbCreate('borrowers', payload);
+      await logActivity('تسجيل مستعير', `تم تسجيل العضو: ${payload.fullName}`);
+      showToast('تم إضافة المستعير بنجاح', 'success');
+      renderCurrentTab();
+    });
+
+    async function deleteBorrower(id) {
+      await dbDelete('borrowers', id);
+      showToast('تم حذف سجل المستعير', 'info');
+      renderCurrentTab();
+    }
+
+    // الخزائن والرفوف
+    document.getElementById('shelf-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        cabinet: document.getElementById('shelf-cabinet').value.trim(),
+        shelf: document.getElementById('shelf-name').value.trim(),
+        notes: document.getElementById('shelf-notes').value.trim()
+      };
+      closeModal('shelf-modal');
+      document.getElementById('shelf-form').reset();
+      await dbCreate('shelves', payload);
+      await logActivity('إضافة رف', `تمت إضافة ${payload.cabinet} - ${payload.shelf}`);
+      showToast('تم حفظ الخزانة والرف بنجاح', 'success');
+      renderCurrentTab();
+    });
+
+    async function deleteShelf(id) {
+      await dbDelete('shelves', id);
+      showToast('تم حذف الرف', 'info');
+      renderCurrentTab();
+    }
+
+    // الحجوزات
+    function openReservationModal(preselectBookId = null) {
+      if (state.books.length === 0) {
+        showToast('لا توجد كتب في الفهرس حالياً', 'warning');
+        return;
+      }
+      const select = document.getElementById('res-book-select');
+      select.innerHTML = state.books.map(b =>
+        `<option value="${b.$id}" ${b.$id === preselectBookId ? 'selected' : ''}>${escapeHtml(b.title)} (${b.status})</option>`
+      ).join('');
+      openModal('reservation-modal');
+    }
+
+    document.getElementById('reservation-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bookId = document.getElementById('res-book-select').value;
+      const book = state.books.find(b => b.$id === bookId);
+      if (!book) return;
+
+      const payload = {
+        bookId: book.$id,
+        bookTitle: book.title,
+        reserverName: document.getElementById('res-name').value.trim(),
+        reserverContact: document.getElementById('res-contact').value.trim(),
+        reservedAt: new Date().toISOString().split('T')[0],
+        status: 'نشط'
+      };
+
+      closeModal('reservation-modal');
+      document.getElementById('reservation-form').reset();
+      await dbCreate('reservations', payload);
+      if (book.status === 'متاح') {
+        await dbUpdate('books', book.$id, { status: 'محجوز' });
+      }
+      await logActivity('حجز كتاب', `حجز كتاب "${book.title}" باسم ${payload.reserverName}`);
+      showToast('تم تسجيل الحجز بنجاح', 'success');
+      renderCurrentTab();
+    });
+
+    async function cancelReservation(resId) {
+      const res = state.reservations.find(r => r.$id === resId);
+      if (!res) return;
+      await dbUpdate('reservations', resId, { status: 'ملغي' });
+      const book = state.books.find(b => b.$id === res.bookId);
+      if (book && book.status === 'محجوز') {
+        await dbUpdate('books', book.$id, { status: 'متاح' });
+      }
+      showToast('تم إلغاء الحجز', 'info');
+      renderCurrentTab();
+    }
+
+    async function fulfillReservation(resId) {
+      const res = state.reservations.find(r => r.$id === resId);
+      if (!res) return;
+      await dbUpdate('reservations', resId, { status: 'مكتمل' });
+      const book = state.books.find(b => b.$id === res.bookId);
+      if (book) {
+        await dbUpdate('books', book.$id, { status: 'متاح' });
+        openLoanModal(book.$id);
+      }
+      renderCurrentTab();
+    }
+
+    /*************************************************************************
+     * 7. نظام QR Code (التوليد، الطباعة، والمسح بالكاميرا)
+     *************************************************************************/
+    let currentQrBook = null;
+    let html5QrScanner = null;
+
+    function openQrPrintModal(bookId) {
+      const book = state.books.find(b => b.$id === bookId);
+      if (!book) return;
+      currentQrBook = book;
+
+      document.getElementById('qr-label-title').textContent = book.title;
+      document.getElementById('qr-label-code').textContent = book.bookCode || book.$id;
+      document.getElementById('qr-label-location').textContent = `${book.cabinet || 'خزانة -'} | ${book.shelf || 'رف -'}`;
+
+      const container = document.getElementById('qr-canvas-container');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: book.bookCode || book.$id,
+        width: 170,
+        height: 170,
+        colorDark: '#09090B',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      openModal('qr-print-modal');
+    }
+
+    function downloadQrImage() {
+      const img = document.querySelector('#qr-canvas-container img');
+      if (!img) return;
+      const link = document.createElement('a');
+      link.download = `QR_${currentQrBook ? currentQrBook.bookCode : 'book'}.png`;
+      link.href = img.src;
+      link.click();
+    }
+
+    function openQrScannerModal() {
+      openModal('qr-scanner-modal');
+      try {
+        html5QrScanner = new Html5Qrcode('qr-reader');
+        html5QrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            closeQrScannerModal();
+            handleScannedCode(decodedText);
+          },
+          () => {}
+        ).catch(err => {
+          console.warn('Camera start warning:', err);
+        });
+      } catch (e) {
+        console.warn('QR Scanner init error:', e);
+      }
+    }
+
+    function closeQrScannerModal() {
+      if (html5QrScanner) {
+        html5QrScanner.stop().catch(() => {}).finally(() => {
+          html5QrScanner = null;
+        });
+      }
+      closeModal('qr-scanner-modal');
+    }
+
+    function handleScannedCode(codeText) {
+      const clean = (codeText || '').trim().toUpperCase();
+      if (!clean) return;
+      closeQrScannerModal();
+
+      const found = state.books.find(b =>
+        (b.bookCode || '').toUpperCase() === clean ||
+        (b.qrCode || '').toUpperCase() === clean ||
+        b.$id === codeText.trim()
+      );
+
+      if (found) {
+        showToast(`تم العثور على الكتاب: ${found.title}`, 'success');
+        openBookDetails(found.$id);
+      } else {
+        showToast(`لم يتم العثور على كتاب بالرمز: ${clean}`, 'warning');
+      }
+    }
+
+    /*************************************************************************
+     * 8. إعدادات السحابة والدوال المساعدة
+     *************************************************************************/
+    function openCloudSettingsModal() {
+      document.getElementById('cfg-endpoint').value = appwriteConfig.endpoint;
+      document.getElementById('cfg-project').value = appwriteConfig.projectId;
+      document.getElementById('cfg-database').value = appwriteConfig.databaseId;
+      document.getElementById('cloud-diag-text').textContent = cloudDiagnostic;
+      openModal('cloud-settings-modal');
+    }
+
+    document.getElementById('cloud-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      appwriteConfig.endpoint = document.getElementById('cfg-endpoint').value.trim();
+      appwriteConfig.projectId = document.getElementById('cfg-project').value.trim();
+      appwriteConfig.databaseId = document.getElementById('cfg-database').value.trim();
+      localStorage.setItem('pet_lib_cloud_cfg', JSON.stringify(appwriteConfig));
+      closeModal('cloud-settings-modal');
+      await syncAllData(true);
+    });
+
+    async function resetDefaultCloudConfig() {
+      appwriteConfig = { ...DEFAULT_APPWRITE_CONFIG };
+      localStorage.setItem('pet_lib_cloud_cfg', JSON.stringify(appwriteConfig));
+      openCloudSettingsModal();
+      await syncAllData(true);
+    }
+
+    function updateBookFilter(key, val) {
+      state.filters[key] = val;
+      renderCurrentTab();
+    }
+
+    function filterBooksShortcut(statusVal) {
+      state.filters.status = statusVal;
+      switchTab('books');
+    }
+
+    // ضغط الصور المرفوعة من الهاتف لتتناسب مع حدود تخزين Appwrite
+    function handleImageUpload(event, targetInputId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 240;
+          const scale = maxW / img.width;
+          canvas.width = maxW;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.65);
+          document.getElementById(targetInputId).value = compressed;
+          showToast('تم تجهيز وضغط الصورة بنجاح', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'متاح') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">متاح</span>`;
+      } else if (status === 'معار') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">معار</span>`;
+      }
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${escapeHtml(status || 'محجوز')}</span>`;
+    }
+
+    function getBookPlaceholder(title) {
+      const label = encodeURIComponent((title || 'Book').slice(0, 14));
+      return `https://placehold.co/240x320/18181B/F97316?text=${label}`;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-zinc-950 border-emerald-500 text-white',
+        error: 'bg-red-950 border-red-500 text-white',
+        warning: 'bg-zinc-950 border-amber-500 text-white',
+        info: 'bg-zinc-950 border-orange-500 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-xmark text-red-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        info: 'fa-circle-info text-orange-400'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border-r-4 ${colors[type]} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-bold animate-fade-up`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // التشغيل عند تحميل الصفحة
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initAppwrite();
+
+      // استعادة الجلسة السابقة إن وجدت
+      const savedSession = localStorage.getItem('pet_lib_session');
+      if (savedSession) {
+        state.currentUser = JSON.parse(savedSession);
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('sidebar-user-name').textContent = state.currentUser.name;
+        document.getElementById('sidebar-user-role').textContent = ROLES_CONFIG[state.currentUser.role].label;
+        buildNavigation();
+        await syncAllData(false);
+        switchTab('dashboard');
+      }
+    });
+  </script>
+</body>
+</html>
