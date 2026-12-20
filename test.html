@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فحص اتصال Appwrite</title>
+  <script src="https://cdn.jsdelivr.net/npm/appwrite@16.0.2"></script>
+  <style>
+    body { font-family: sans-serif; background: #09090b; color: #fff; padding: 20px; line-height: 1.8; }
+    .box { background: #18181b; border: 1px solid #27272a; padding: 15px; border-radius: 12px; margin-top: 15px; }
+    .ok { color: #34d399; font-weight: bold; }
+    .err { color: #f87171; font-weight: bold; }
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>فحص اتصال Appwrite Cloud</h2>
+  <div id="log" class="box">جاري بدء الفحص...</div>
+
+  <script>
+    const logEl = document.getElementById('log');
+    function addLog(msg, isErr = false) {
+      const p = document.createElement('pre');
+      p.className = isErr ? 'err' : 'ok';
+      p.textContent = (isErr ? '❌ ' : '✅ ') + msg;
+      logEl.appendChild(p);
+    }
+
+    async function runTest() {
+      logEl.innerHTML = '';
+      try {
+        addLog('1) مكتبة Appwrite SDK محمّلة؟ ' + (typeof Appwrite !== 'undefined'));
+
+        const { Client, Account, Databases, Query } = Appwrite;
+        const client = new Client()
+          .setEndpoint('https://fra.cloud.appwrite.io/v1')
+          .setProject('6b253a0a001334397951');
+
+        const account = new Account(client);
+        const databases = new Databases(client);
+
+        // فحص الجلسة
+        addLog('2) جاري فحص الجلسة الحالية...');
+        try {
+          const user = await account.get();
+          addLog('جلسة موجودة مسبقاً: ' + user.$id);
+        } catch (e) {
+          addLog('لا توجد جلسة، جاري إنشاء Anonymous Session...');
+          const sess = await account.createAnonymousSession();
+          addLog('تم إنشاء جلسة Anonymous بنجاح: ' + sess.$id);
+        }
+
+        // فحص جدول Books
+        addLog('3) جاري قراءة جدول Books من petroleum_db...');
+        try {
+          const res = await databases.listDocuments('petroleum_db', 'Books', [Query.limit(5)]);
+          addLog('تمت قراءة Books بنجاح! عدد السجلات: ' + res.total);
+        } catch (e) {
+          addLog('فشل قراءة Books: ' + e.message, true);
+          addLog('جاري تجربة الاسم بحروف صغيرة books...');
+          const res2 = await databases.listDocuments('petroleum_db', 'books', [Query.limit(5)]);
+          addLog('تمت قراءة books بنجاح! عدد السجلات: ' + res2.total);
+        }
+
+        addLog('🎉 الفحص اكتمل! الاتصال السحابي سليم.');
+      } catch (err) {
+        addLog('توقف الفحص بسبب خطأ: ' + (err.message || err), true);
+      }
+    }
+
+    runTest();
+  </script>
+</body>
+</html>
