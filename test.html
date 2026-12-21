@@ -53,12 +53,12 @@
         // فحص جدول Books
         addLog('3) جاري قراءة جدول Books من petroleum_db...');
         try {
-          const res = await databases.listDocuments('6b1d24a8003c8214dcba', 'Books', [Query.limit(5)]);
+          const res = await databases.listDocuments('petroleum_db', 'Books', [Query.limit(5)]);
           addLog('تمت قراءة Books بنجاح! عدد السجلات: ' + res.total);
         } catch (e) {
           addLog('فشل قراءة Books: ' + e.message, true);
           addLog('جاري تجربة الاسم بحروف صغيرة books...');
-          const res2 = await databases.listDocuments('6b1d24a8003c8214dcba', 'books', [Query.limit(5)]);
+          const res2 = await databases.listDocuments('petroleum_db', 'books', [Query.limit(5)]);
           addLog('تمت قراءة books بنجاح! عدد السجلات: ' + res2.total);
         }
 
