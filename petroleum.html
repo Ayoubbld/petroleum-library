@@ -1176,7 +1176,7 @@
                   Petroleum Club • مكتبة النادي
                 </span>
                 <h2 class="font-display text-xl sm:text-2xl font-extrabold">أهلاً بك، ${escapeHtml(state.currentUser.name)}</h2>
-                <p class="text-zinc-400 text-xs sm:text-sm mt-1">تابع حالة الكتب، الإعارات الجارية، ومواقع الخزائن في لحظة واحدة.</p>
+                <p class="text-zinc-400 text-xs sm:text-sm mt-1">${state.currentUser.role === 'viewer' ? 'هنا تبدأ رحلة المعرفة ، وبين صفحات الكتب تكمن أفكار قد تصنع مستقبلك. استكشف، تعلّم،فكل معلومة جديدة قد تكون بداية لفرصة عظيمة! 🧡' : 'تابع حالة الكتب، الإعارات الجارية، ومواقع الخزائن في لحظة واحدة.'}</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 ${hasPermission('canEditBooks') ? `
