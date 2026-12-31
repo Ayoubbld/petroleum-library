@@ -1175,8 +1175,8 @@
                 <span class="inline-block px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 text-xs font-bold mb-2">
                   Petroleum Club • مكتبة النادي
                 </span>
-                <h2 class="font-display text-xl sm:text-2xl font-extrabold">أهلاً بك، ${escapeHtml(state.currentUser.name)}</h2>
-                <p class="text-zinc-400 text-xs sm:text-sm mt-1">${state.currentUser.role === 'viewer' ? 'هنا تبدأ رحلة المعرفة ، وبين صفحات الكتب تكمن أفكار قد تصنع مستقبلك. استكشف، تعلّم،فكل معلومة جديدة قد تكون بداية لفرصة عظيمة! 🧡' : 'تابع حالة الكتب، الإعارات الجارية، ومواقع الخزائن في لحظة واحدة.'}</p>
+                <h2 class="font-display text-xl sm:text-2xl font-extrabold">أهلاً بك ، ${escapeHtml(state.currentUser.name)}</h2>
+                <p class="text-zinc-400 text-xs sm:text-sm mt-1">${state.currentUser.role === 'viewer' ? 'افتح كتابًا، وافتح معه عالمًا! 📖 هنا لا نقرأ لنملأ الوقت، بل لنملأ عقولنا بما يستحق.' : 'تابع حالة الكتب، الإعارات الجارية، ومواقع الخزائن في لحظة واحدة.'}</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 ${hasPermission('canEditBooks') ? `
